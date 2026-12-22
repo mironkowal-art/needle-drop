@@ -59,15 +59,19 @@ header b{font-size:20px}
 .room li.turn span:first-child::before{content:"▶ ";color:var(--sun)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.chips span{background:var(--deep);border-radius:99px;padding:5px 12px;font-size:15px;font-weight:700}.chips .turn{background:var(--sun);color:var(--ink)}
 .slot:disabled{opacity:1;cursor:default}.slot.theirs{background:#fff;color:var(--ink);border-color:#fff}
-.count{font:800 44px/1 Figtree,system-ui,sans-serif;text-align:center;margin:6px 0}
+.year{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;margin:12px 0;display:grid;gap:12px;text-align:center}
+.year p{margin:0}.year .pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}.year .pick button{padding:0;font-size:26px}
+.year input[type=number]{text-align:center;font-size:32px;appearance:textfield;-moz-appearance:textfield}.year input::-webkit-inner-spin-button{appearance:none;margin:0}
+.year input[type=range]{padding:0;border:0;height:44px;accent-color:var(--red);background:none}.year .err{color:var(--red);font-weight:700}
+.count{font:800 44px/1 Figtree,system-ui,sans-serif;text-align:center;margin:6px 0;min-height:44px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.c{text-align:center}
 </style></head><body><main id="app" aria-live="polite"></main>
-<script src="songs.js?v=5"></script>
-<script src="mqtt.min.js?v=5"></script>
-<script src="qrcode.js?v=5"></script>
+<script src="songs.js?v=6"></script>
+<script src="mqtt.min.js?v=6"></script>
+<script src="qrcode.js?v=6"></script>
 <script>
 {
-const BUILD=5, WIN=10, WINDOW=20000, AWAY=30000;
+const BUILD=6, WIN=10, WINDOW=30000, AWAY=30000;
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS=['♠','♥','♦','♣'];
@@ -139,7 +143,7 @@ function hear(topic,data){
   }else if(S)say();
   if(m.hi)say();
   const a=m.a;
-  if(S?.phase=='check'&&mine()&&a&&a.c===S.card&&a.r===S.r&&!answers[id]&&S.order.includes(id)&&int(a.k+1,WIN+2)&&a.ms>=0&&a.ms<=WINDOW+500){answers[id]={k:a.k,ms:a.ms};settle()}
+  if(S?.phase=='check'&&mine()&&a&&a.c===S.card&&a.r===S.r&&!answers[id]?.done&&S.order.includes(id)&&int(a.k+1,WIN+2)&&a.ms>=0&&a.ms<=WINDOW+500){const o=answers[id]||{k:a.k,ms:a.ms};answers[id]={...o,y:int(a.y,3000)?a.y:null,done:!!a.done};settle()}
   welcome();people();
 }
 function take(s,age){
@@ -173,16 +177,25 @@ function commit(){
 // Runs on the phone of the player on turn: once everyone answered, or time is up.
 function settle(){
   if(S?.phase!='check'||!mine())return;
-  if(Date.now()-t0>WINDOW+1500||others().every(id=>answers[id]))finish(S.slot);
+  if(Date.now()-t0>WINDOW+1500||others().every(id=>answers[id]?.done))finish(S.slot);
 }
 function finish(k){
   const n=songOf(),L=line(me),y=SONGS[n].y,ok=!L.length||fits(L,k,y);
+  // An exact year beats a spot alone; after that the faster tap wins.
   // Each phone timed its own reaction, so a slow connection does not cost anyone the card.
-  const hit=ok?null:Object.entries(answers).filter(([id,a])=>S.order.includes(id)&&a.k>=0&&a.k<=L.length&&fits(L,a.k,y)).sort((a,b)=>a[1].ms-b[1].ms||(a[0]<b[0]?-1:1))[0];
-  change(()=>{if(ok)add(me,n);else if(hit)add(hit[0],n);S.phase='result';S.slot=null;S.res={ok,win:hit?hit[0]:null,ms:hit?Math.round(hit[1].ms):null}});
+  const hit=ok?null:Object.entries(answers).filter(([id,a])=>S.order.includes(id)&&a.k>=0&&a.k<=L.length&&fits(L,a.k,y)).sort((a,b)=>(b[1].y===y)-(a[1].y===y)||a[1].ms-b[1].ms||(a[0]<b[0]?-1:1))[0];
+  change(()=>{if(ok)add(me,n);else if(hit)add(hit[0],n);S.phase='result';S.slot=null;S.res={ok,win:hit?hit[0]:null,ms:hit?Math.round(hit[1].ms):null,exact:!!hit&&hit[1].y===y}});
 }
-function answer(k){if(myAns||S.phase!='check'||mine())return;const ms=Date.now()-t0;if(ms>WINDOW)return;myAns={r:S.r,c:S.card,k,ms};say();setTimeout(say,1500);render()}
+function answer(k){if(myAns||S.phase!='check'||mine())return;const ms=Date.now()-t0;if(ms>WINDOW)return;
+  const[lo,hi]=k<0?[0,0]:span(line(S.turn),k);myAns={r:S.r,c:S.card,k,ms,y:k>=0&&lo==hi?lo:null,done:k<0||lo==hi};say();setTimeout(say,1500);render(true)}
+// Years that fit a spot. The ends of the timeline are open.
+const FIRST=Math.min(...SONGS.map(s=>s.y)),LAST=new Date().getFullYear();
+function span(L,k){return[k?SONGS[L[k-1]].y:FIRST,k<L.length?SONGS[L[k]].y:Math.max(LAST,SONGS[L[k-1]].y)]}
+let touched=false;
+function sendYear(y){if(!myAns||myAns.done||S.phase!='check')return;myAns.y=y;myAns.done=true;say();setTimeout(say,1500);render()}
+function typed(){const[lo,hi]=span(line(S.turn),myAns.k),v=+$('#yr')?.value;return Number.isInteger(v)&&v>=lo&&v<=hi?v:null}
 setInterval(()=>{if(S?.phase!='check')return;const c=$('#count'),left=Math.max(0,Math.ceil((WINDOW-(Date.now()-t0))/1000));if(c)c.textContent=left;
+  if(!left&&!mine()&&myAns&&!myAns.done)sendYear(touched?typed():null);
   if(!left&&!mine()&&!myAns)app.querySelectorAll('[data-k],#agree').forEach(b=>b.disabled=true);settle()},300);
 
 // ---- finding a preview clip ----
@@ -237,6 +250,10 @@ const tune=n=>{const s=SONGS[n];return`<div class="tune"><strong>${s.y}</strong>
 const disc='<button class="disc" aria-label="Włącz lub zatrzymaj piosenkę"></button><p class="c" id="ptext"></p>';
 const label=(L,k)=>{const y=i=>SONGS[L[i]].y;return k==0?`Przed ${y(0)}`:k==L.length?`Po ${y(k-1)}`:y(k-1)==y(k)?`Też ${y(k)}`:`Między ${y(k-1)} a ${y(k)}`};
 const row=(L,cls,txt=()=>'',off=()=>false)=>`<div class="line">${Array.from({length:L.length+1},(_,k)=>`<button class="slot ${cls(k)}" data-k="${k}" ${off(k)?'disabled':''}>${label(L,k)}${txt(k)}</button>${k<L.length?tune(L[k]):''}`).join('')}</div>`;
+const yearBox=L=>{const[lo,hi]=span(L,myAns.k),m=lo+hi>>1;return`<section class="year"><label for="yr">Znasz dokładny rok?</label>
+  <div class="pick"><button id="less" class="dark" aria-label="Rok wcześniej">−</button><input id="yr" type="number" inputmode="numeric" min="${lo}" max="${hi}" value="${m}"><button id="more" class="dark" aria-label="Rok później">+</button></div>
+  <input id="slide" type="range" min="${lo}" max="${hi}" value="${m}" aria-label="Przesuń, żeby wybrać rok"><p>Dokładny rok wygrywa z samym przedziałem.</p><p class="err" id="yerr" hidden>Wybierz rok od ${lo} do ${hi}.</p>
+  <button id="sendyr">Wyślij rok</button><button id="noyr" class="dark">Zostaw sam przedział</button></section>`};
 const chips=()=>`<div class="chips">${S.order.map(id=>`<span class="${id==S.turn?'turn':''}">${esc(nameOf(id))} ${line(id).length}</span>`).join('')}</div>`;
 const bar=x=>`<div class="bar"><div>${x}</div></div>`;
 const roomBox=()=>`<section class="room"><div><span>Kod gry<br><strong>${esc(g.code)}</strong></span><button id="share">Udostępnij</button></div><button id="qrb" class="dark" aria-expanded="false" aria-controls="qr">Pokaż kod QR</button><div id="qr" hidden></div><ul id="who" aria-label="Gracze"></ul><p id="net"></p></section>`;
@@ -250,8 +267,8 @@ function home(msg='',code=''){
   <p id="msg" ${msg?'':'hidden'}>${msg}</p><button>Dołącz do gry</button></form>
   <form id="make" style="margin-top:12px"><label for="mix">Albo zacznij nową grę<select id="mix">${Object.entries(MIX).map(([k,m])=>`<option value="${k}">${m[0]}</option>`).join('')}</select></label><button class="dark">Utwórz grę</button></form>
   <h2 style="margin-top:32px">Jak grać</h2><ol><li>Jedna osoba tworzy grę i pokazuje kod QR albo wysyła link. Reszta dołącza.</li><li>Gracie po kolei. W swojej kolejce wybierasz jedną kartę. Możecie ją losować z prawdziwej talii.</li>
-  <li>Pierwsza karta zawsze jest twoja. Przy następnych słuchasz piosenki i wybierasz miejsce na swojej osi czasu.</li><li>Zatwierdzasz. Rok jest jeszcze ukryty, a inni mają 20 sekund, żeby wskazać błąd i lepsze miejsce.</li>
-  <li>Jeśli miejsce było dobre, karta jest twoja. Jeśli nie, dostaje ją osoba, która najszybciej wskazała dobre miejsce.</li><li>Wygrywa pierwsza osoba, która ma ${WIN} kart.</li></ol>`;
+  <li>Pierwsza karta zawsze jest twoja. Przy następnych słuchasz piosenki i wybierasz miejsce na swojej osi czasu.</li><li>Zatwierdzasz. Rok jest jeszcze ukryty, a inni mają 30 sekund, żeby wskazać błąd: lepszy przedział i, jeśli chcą, dokładny rok.</li>
+  <li>Jeśli miejsce było dobre, karta jest twoja. Jeśli nie, dostaje ją osoba, która wskazała dobry przedział. Gdy jest ich więcej, wygrywa dokładny rok, a potem szybkość.</li><li>Wygrywa pierwsza osoba, która ma ${WIN} kart.</li></ol>`;
   const err=t=>{const m=$('#msg');m.hidden=false;m.textContent=t;m.scrollIntoView({block:'center'})};
   const named=()=>{const v=$('#name').value.trim();if(v){put('needle-drop-name',v);return v}err('Najpierw wpisz imię, żeby inni cię widzieli.');$('#name').focus({preventScroll:true})};
   $('#join').onsubmit=e=>{e.preventDefault();const nm=named();if(!nm)return;const c=$('#code').value.trim().toUpperCase();
@@ -279,11 +296,11 @@ function render(top){
     if(my)h+=`<p class="c" id="other" hidden><button id="swap">Wybierz inną kartę</button></p>`+(L.length?`<h2>Gdzie pasuje?</h2>`+row(L,k=>mySlot===k?'sel':''):'<p class="c">Pierwsza karta zawsze jest twoja.</p>')+bar(`<button id="go" ${L.length&&mySlot==null?'disabled':''}>${L.length?'Zatwierdź':'Odkryj i zatrzymaj'}</button>`);
     else h+=`<p id="gone" class="c" hidden><button id="skip">Pomiń: ${nm}</button></p>`+(L.length?`<h2>Oś czasu: ${nm}</h2><div class="line">${L.map(tune).join('')}</div>`:`<p class="c">To pierwsza karta, więc nikt jeszcze nie zgaduje.</p>`);
   }else if(S.phase=='check'){
-    h=chips()+(my?`<h2 class="c">Czy ktoś wskaże błąd?</h2>`:myAns?`<h2 class="c">${myAns.k<0?'Zgadzasz się':'Błąd wskazany'}</h2><p class="c">Czekamy na pozostałych.</p>`:inn?`<h2 class="c">${nm}: czy to błąd?</h2><p class="c">Jeśli tak, dotknij lepszego miejsca. Liczy się pierwsze dotknięcie.</p>`:`<h2 class="c">Trwa sprawdzanie</h2>`)+`<p class="count" id="count"></p>`+
+    h=chips()+(my?`<h2 class="c">Czy ktoś wskaże błąd?</h2>`:myAns?`<h2 class="c">${myAns.k<0?'Zgadzasz się':'Błąd wskazany'}</h2><p class="c">${myAns.done?(myAns.k>=0&&myAns.y?`Twój rok: ${myAns.y}. `:'')+'Czekamy na pozostałych.':esc(label(L,myAns.k))+'. Twój czas jest już zapisany.'}</p>`:inn?`<h2 class="c">${nm}: czy to błąd?</h2><p class="c">Jeśli tak, dotknij lepszego miejsca. Potem możesz podać rok.</p>`:`<h2 class="c">Trwa sprawdzanie</h2>`)+`<p class="count" id="count"></p>`+(myAns&&!myAns.done?yearBox(L):'')+
       row(L,k=>k===S.slot?'theirs':myAns?.k===k?'sel':'',k=>k===S.slot?(my?' (twój wybór)':` (${nm})`):'',k=>my||!inn||!!myAns||k===S.slot)+disc+
       `<p id="gone" class="c" hidden><button id="skip">Pomiń: ${nm}</button></p>`+(!my&&inn&&!myAns?bar('<button id="agree">Zgadzam się, jest dobrze</button>'):'');
   }else{
-    const s=SONGS[songOf()],r=S.res,x=r.win&&S.order.includes(r.win)?r.win:null,sec=r.ms!=null?(r.ms/1000).toFixed(1).replace('.',',')+' s':'';
+    const s=SONGS[songOf()],r=S.res,x=r.win&&S.order.includes(r.win)?r.win:null,sec=r.ms!=null?(r.exact?'dokładny rok, ':'')+(r.ms/1000).toFixed(1).replace('.',',')+' s':'';
     h=chips()+(W?`<h1 class="c">${W==me?'Wygrywasz!':esc(nameOf(W))+' wygrywa!'}</h1>`:'')+`<p class="verdict">${r.ok?(my?'Dobrze! Karta jest twoja':`Dobrze! Kartę ma ${nm}`):x?(x==me?`Masz rację! Karta jest twoja (${sec})`:`Błąd! Kartę dostaje ${esc(nameOf(x))} (${sec})`):'Złe miejsce. Karta odpada'}</p>
     <div class="answer"><strong>${s.y}</strong><b>${esc(s.t)}</b>${esc(s.a)}</div>`+disc+`<div class="row"><a class="btn dark" target="_blank" rel="noopener" href="https://tidal.com/search?q=${encodeURIComponent(s.a+' '+s.t)}">Otwórz w Tidal</a></div>`+
     bar(W?'<button id="again">Zagraj jeszcze raz</button>':`<button id="next">Dalej: ${esc(nameOf(S.order[(S.order.indexOf(T)+1)%S.order.length]))}</button>`);
@@ -293,6 +310,10 @@ function render(top){
 function wire(){
   const on=(q,f)=>{const e=$(q);if(e)e.onclick=f};
   on('button.disc',toggle);on('#go',commit);on('#agree',()=>answer(-1));on('#share',e=>share(e.currentTarget));
+  if($('#yr')){touched=false;const y=$('#yr'),s=$('#slide'),set=v=>{touched=true;v=Math.max(+s.min,Math.min(+s.max,v));y.value=s.value=v;$('#yerr').hidden=true};
+    s.oninput=()=>set(+s.value);y.onfocus=()=>y.select();y.oninput=()=>{touched=true;$('#yerr').hidden=true;if(typed()!=null)s.value=y.value};
+    on('#less',()=>set((+y.value||+s.value)-1));on('#more',()=>set((+y.value||+s.value)+1));on('#noyr',()=>sendYear(null));
+    const go=()=>{const v=typed();if(v==null)$('#yerr').hidden=false;else sendYear(v)};on('#sendyr',go);y.onkeydown=e=>{if(e.key=='Enter')go()}}
   on('#swap',()=>{hush();cur=null;change(()=>{S.phase='pick';S.card=null;if(S.used.length>=52){S.r++;S.used=[]}})});
   on('#next',()=>{if(S.phase=='result'){hush();cur=null;myAns=null;change(advance)}});
   on('#skip',()=>{hush();cur=null;myAns=null;change(advance)});

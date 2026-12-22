@@ -2,7 +2,7 @@
 
 A music timeline party game in Polish, for up to 12 phones. An ordinary deck of cards is optional.
 
-Players take turns: pick a card, hear a song, and place it in your timeline by release year. Before the year is shown, the others have 20 seconds to point out a mistake and a better spot. If the placement was wrong, the fastest correct answer takes the card. First to 10 cards wins.
+Players take turns: pick a card, hear a song, and place it in your timeline by release year. Before the year is shown, the others have 30 seconds to point out a mistake: a better spot and, if they like, the exact year. If the placement was wrong, a correct spot takes the card. Between several, an exact year wins, then the faster tap. First to 10 cards wins.
 
 - **Songs:** edit `songs.js`, one per line as `year | artist | title`, with `| pl` at the end for Polish songs. When you change it, raise the `?v=` numbers and `BUILD` in `index.html`.
 - **Song check:** open the page with `#check` (or `?pl#check` for Polish songs only) to list songs without a matching clip.
