@@ -66,12 +66,12 @@ header b{font-size:20px}
 .count{font:800 44px/1 Figtree,system-ui,sans-serif;text-align:center;margin:6px 0;min-height:44px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.c{text-align:center}
 </style></head><body><main id="app" aria-live="polite"></main>
-<script src="songs.js?v=6"></script>
-<script src="mqtt.min.js?v=6"></script>
-<script src="qrcode.js?v=6"></script>
+<script src="songs.js?v=7"></script>
+<script src="mqtt.min.js?v=7"></script>
+<script src="qrcode.js?v=7"></script>
 <script>
 {
-const BUILD=6, WIN=10, WINDOW=30000, AWAY=30000;
+const BUILD=7, WIN=10, AWAY=30000;
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS=['♠','♥','♦','♣'];
@@ -98,6 +98,8 @@ function deal(code,r){
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   return Array.from({length:52},(_,k)=>pool[(r*52+k)%pool.length]);
 }
+// Answer time: 30 seconds, or a minute in a slow game.
+const limit=()=>S?.slow?60000:30000;
 const songOf=()=>S.card==null?null:deal(g.code,S.r)[S.card];
 const mine=()=>S.turn==me, line=id=>S.lines[id]||[], nameOf=id=>S.names[id]||'Gracz';
 const online=id=>id==me||Date.now()-(who[id]?.at||0)<AWAY;
@@ -143,12 +145,12 @@ function hear(topic,data){
   }else if(S)say();
   if(m.hi)say();
   const a=m.a;
-  if(S?.phase=='check'&&mine()&&a&&a.c===S.card&&a.r===S.r&&!answers[id]?.done&&S.order.includes(id)&&int(a.k+1,WIN+2)&&a.ms>=0&&a.ms<=WINDOW+500){const o=answers[id]||{k:a.k,ms:a.ms};answers[id]={...o,y:int(a.y,3000)?a.y:null,done:!!a.done};settle()}
+  if(S?.phase=='check'&&mine()&&a&&a.c===S.card&&a.r===S.r&&!answers[id]?.done&&S.order.includes(id)&&int(a.k+1,WIN+2)&&a.ms>=0&&a.ms<=limit()+500){const o=answers[id]||{k:a.k,ms:a.ms};answers[id]={...o,y:int(a.y,3000)?a.y:null,done:!!a.done};settle()}
   welcome();people();
 }
 function take(s,age){
   const fresh=!S||S.card!==s.card||S.r!==s.r||S.phase!==s.phase; S=s;
-  if(fresh){mySlot=null;if(s.phase=='check')t0=Date.now()-Math.max(0,Math.min(age,WINDOW));if(s.phase!='check')myAns=null;if(s.phase=='pick'||cur&&cur.n!==songOf()){hush();cur=null}}
+  if(fresh){mySlot=null;if(s.phase=='check')t0=Date.now()-Math.max(0,Math.min(age,limit()));if(s.phase!='check')myAns=null;if(s.phase=='pick'||cur&&cur.n!==songOf()){hush();cur=null}}
   save();render(fresh);
 }
 function change(f){S.v++;S.by=me;f();save();say();render(true)}
@@ -177,7 +179,7 @@ function commit(){
 // Runs on the phone of the player on turn: once everyone answered, or time is up.
 function settle(){
   if(S?.phase!='check'||!mine())return;
-  if(Date.now()-t0>WINDOW+1500||others().every(id=>answers[id]?.done))finish(S.slot);
+  if(Date.now()-t0>limit()+1500||others().every(id=>answers[id]?.done))finish(S.slot);
 }
 function finish(k){
   const n=songOf(),L=line(me),y=SONGS[n].y,ok=!L.length||fits(L,k,y);
@@ -186,7 +188,7 @@ function finish(k){
   const hit=ok?null:Object.entries(answers).filter(([id,a])=>S.order.includes(id)&&a.k>=0&&a.k<=L.length&&fits(L,a.k,y)).sort((a,b)=>(b[1].y===y)-(a[1].y===y)||a[1].ms-b[1].ms||(a[0]<b[0]?-1:1))[0];
   change(()=>{if(ok)add(me,n);else if(hit)add(hit[0],n);S.phase='result';S.slot=null;S.res={ok,win:hit?hit[0]:null,ms:hit?Math.round(hit[1].ms):null,exact:!!hit&&hit[1].y===y}});
 }
-function answer(k){if(myAns||S.phase!='check'||mine())return;const ms=Date.now()-t0;if(ms>WINDOW)return;
+function answer(k){if(myAns||S.phase!='check'||mine())return;const ms=Date.now()-t0;if(ms>limit())return;
   const[lo,hi]=k<0?[0,0]:span(line(S.turn),k);myAns={r:S.r,c:S.card,k,ms,y:k>=0&&lo==hi?lo:null,done:k<0||lo==hi};say();setTimeout(say,1500);render(true)}
 // Years that fit a spot. The ends of the timeline are open.
 const FIRST=Math.min(...SONGS.map(s=>s.y)),LAST=new Date().getFullYear();
@@ -194,7 +196,7 @@ function span(L,k){return[k?SONGS[L[k-1]].y:FIRST,k<L.length?SONGS[L[k]].y:Math.
 let touched=false;
 function sendYear(y){if(!myAns||myAns.done||S.phase!='check')return;myAns.y=y;myAns.done=true;say();setTimeout(say,1500);render()}
 function typed(){const[lo,hi]=span(line(S.turn),myAns.k),v=+$('#yr')?.value;return Number.isInteger(v)&&v>=lo&&v<=hi?v:null}
-setInterval(()=>{if(S?.phase!='check')return;const c=$('#count'),left=Math.max(0,Math.ceil((WINDOW-(Date.now()-t0))/1000));if(c)c.textContent=left;
+setInterval(()=>{if(S?.phase!='check')return;const c=$('#count'),left=Math.max(0,Math.ceil((limit()-(Date.now()-t0))/1000));if(c)c.textContent=left;
   if(!left&&!mine()&&myAns&&!myAns.done)sendYear(touched?typed():null);
   if(!left&&!mine()&&!myAns)app.querySelectorAll('[data-k],#agree').forEach(b=>b.disabled=true);settle()},300);
 
@@ -256,7 +258,7 @@ const yearBox=L=>{const[lo,hi]=span(L,myAns.k),m=lo+hi>>1;return`<section class=
   <button id="sendyr">Wyślij rok</button><button id="noyr" class="dark">Zostaw sam przedział</button></section>`};
 const chips=()=>`<div class="chips">${S.order.map(id=>`<span class="${id==S.turn?'turn':''}">${esc(nameOf(id))} ${line(id).length}</span>`).join('')}</div>`;
 const bar=x=>`<div class="bar"><div>${x}</div></div>`;
-const roomBox=()=>`<section class="room"><div><span>Kod gry<br><strong>${esc(g.code)}</strong></span><button id="share">Udostępnij</button></div><button id="qrb" class="dark" aria-expanded="false" aria-controls="qr">Pokaż kod QR</button><div id="qr" hidden></div><ul id="who" aria-label="Gracze"></ul><p id="net"></p></section>`;
+const roomBox=()=>`<section class="room"><div><span>Kod gry${S?.slow?' (slow)':''}<br><strong>${esc(g.code)}</strong></span><button id="share">Udostępnij</button></div><button id="qrb" class="dark" aria-expanded="false" aria-controls="qr">Pokaż kod QR</button><div id="qr" hidden></div><ul id="who" aria-label="Gracze"></ul><p id="net"></p></section>`;
 const leaveBtn='<p class="c"><button class="link" id="new">Wyjdź z gry</button></p>';
 
 function home(msg='',code=''){
@@ -265,25 +267,25 @@ function home(msg='',code=''){
   <form id="join"><label for="name">Twoje imię lub ksywka<input id="name" maxlength="16" autocomplete="nickname" value="${esc(get('needle-drop-name')||'')}"></label>
   <label for="code">Kod gry<input id="code" value="${esc(code)}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   <p id="msg" ${msg?'':'hidden'}>${msg}</p><button>Dołącz do gry</button></form>
-  <form id="make" style="margin-top:12px"><label for="mix">Albo zacznij nową grę<select id="mix">${Object.entries(MIX).map(([k,m])=>`<option value="${k}">${m[0]}</option>`).join('')}</select></label><button class="dark">Utwórz grę</button></form>
+  <form id="make" style="margin-top:12px"><label for="mix">Albo zacznij nową grę<select id="mix">${Object.entries(MIX).map(([k,m])=>`<option value="${k}">${m[0]}</option>`).join('')}</select></label><label for="pace">Czas na wskazanie błędu<select id="pace"><option value="">Normalnie, 30 sekund</option><option value="slow">Slow, 1 minuta</option></select></label><button class="dark">Utwórz grę</button></form>
   <h2 style="margin-top:32px">Jak grać</h2><ol><li>Jedna osoba tworzy grę i pokazuje kod QR albo wysyła link. Reszta dołącza.</li><li>Gracie po kolei. W swojej kolejce wybierasz jedną kartę. Możecie ją losować z prawdziwej talii.</li>
-  <li>Pierwsza karta zawsze jest twoja. Przy następnych słuchasz piosenki i wybierasz miejsce na swojej osi czasu.</li><li>Zatwierdzasz. Rok jest jeszcze ukryty, a inni mają 30 sekund, żeby wskazać błąd: lepszy przedział i, jeśli chcą, dokładny rok.</li>
+  <li>Pierwsza karta zawsze jest twoja. Przy następnych słuchasz piosenki i wybierasz miejsce na swojej osi czasu.</li><li>Zatwierdzasz. Rok jest jeszcze ukryty, a inni mają 30 sekund (w wersji slow minutę), żeby wskazać błąd: lepszy przedział i, jeśli chcą, dokładny rok.</li>
   <li>Jeśli miejsce było dobre, karta jest twoja. Jeśli nie, dostaje ją osoba, która wskazała dobry przedział. Gdy jest ich więcej, wygrywa dokładny rok, a potem szybkość.</li><li>Wygrywa pierwsza osoba, która ma ${WIN} kart.</li></ol>`;
   const err=t=>{const m=$('#msg');m.hidden=false;m.textContent=t;m.scrollIntoView({block:'center'})};
   const named=()=>{const v=$('#name').value.trim();if(v){put('needle-drop-name',v);return v}err('Najpierw wpisz imię, żeby inni cię widzieli.');$('#name').focus({preventScroll:true})};
   $('#join').onsubmit=e=>{e.preventDefault();const nm=named();if(!nm)return;const c=$('#code').value.trim().toUpperCase();
     if(!CODE.test(c))return err('Kod to cztery litery. Ostatnia to A, B, C, D albo E.');enter(c,nm)};
-  $('#make').onsubmit=e=>{e.preventDefault();const nm=named();if(nm){enter(Array.from({length:3},()=>LET[Math.random()*LET.length|0]).join('')+$('#mix').value,nm);begin()}};
+  $('#make').onsubmit=e=>{e.preventDefault();const nm=named();if(nm){const slow=$('#pace').value=='slow';enter(Array.from({length:3},()=>LET[Math.random()*LET.length|0]).join('')+$('#mix').value,nm);begin(slow)}};
 }
 function enter(code,name){if(g?.code!=code)S=null;g={code,name};save();history.replaceState(null,'','#'+code);scrollTo(0,0);connect();awake();render()}
-function begin(){S={v:1,by:me,r:0,order:[me],names:{[me]:g.name},lines:{[me]:[]},used:[],turn:me,phase:'pick',card:null,slot:null,res:null};save();say();render()}
+function begin(slow){S={v:1,slow:slow===true,by:me,r:0,order:[me],names:{[me]:g.name},lines:{[me]:[]},used:[],turn:me,phase:'pick',card:null,slot:null,res:null};save();say();render()}
 function leave(){
   if(S&&S.order.includes(me)&&S.order.length>1&&mine()){S.v++;S.by=me;drop(me);say()}
   say({bye:1,s:null});g=S=null;save();history.replaceState(null,'',location.pathname+location.search);home();
 }
 function render(top){
   if(!g)return;
-  if(!S){app.innerHTML=roomBox()+`<h2>Szukam gry…</h2><p>Poczekaj chwilę. Ktoś z graczy musi mieć tę grę otwartą.</p><p id="none" hidden><button id="begin">Zacznij grę od nowa z tym kodem</button></p>`+leaveBtn;wire();$('#begin').onclick=begin;return}
+  if(!S){app.innerHTML=roomBox()+`<h2>Szukam gry…</h2><p>Poczekaj chwilę. Ktoś z graczy musi mieć tę grę otwartą.</p><p id="none" hidden><button id="begin">Zacznij grę od nowa z tym kodem</button></p>`+leaveBtn;wire();$('#begin').onclick=()=>begin();return}
   const T=S.turn,L=line(T),my=mine(),nm=esc(nameOf(T)),W=winner(),inn=S.order.includes(me);let h='';
   if(S.phase=='pick'){
     h=roomBox()+(inn?'':'<p class="c">Zaraz dołączysz do gry.</p>')+(S.r&&!S.used.length?'<p class="c">Talia się skończyła. Potasujcie karty od nowa.</p>':'');
