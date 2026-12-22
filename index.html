@@ -62,12 +62,12 @@ header b{font-size:20px}
 .count{font:800 44px/1 Figtree,system-ui,sans-serif;text-align:center;margin:6px 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.c{text-align:center}
 </style></head><body><main id="app" aria-live="polite"></main>
-<script src="songs.js?v=4"></script>
-<script src="mqtt.min.js?v=4"></script>
-<script src="qrcode.js?v=4"></script>
+<script src="songs.js?v=5"></script>
+<script src="mqtt.min.js?v=5"></script>
+<script src="qrcode.js?v=5"></script>
 <script>
 {
-const BUILD=4, WIN=10, WINDOW=20000, AWAY=30000;
+const BUILD=5, WIN=10, WINDOW=20000, AWAY=30000;
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS=['♠','♥','♦','♣'];
@@ -81,8 +81,8 @@ const cname=i=>RANKS[i%13]+SUITS[i/13|0];
 // S = { v, by, r, order:[id], names:{id}, lines:{id:[song]}, used:[card], turn, phase, card, slot, res }
 // phase: pick -> listen -> check -> result -> pick ...  Lines hold positions in SONGS.
 let g=null,S=null,cur=null,mySlot=null,answers={},myAns=null,t0=0,who={};
-try{const x=JSON.parse(get('needle-drop-3'));if(x&&CODE.test(x.g?.code)){g=x.g;S=x.S}}catch{}
-const save=()=>put('needle-drop-3',g&&JSON.stringify({g,S}));
+try{const x=JSON.parse(get('needle-drop-3'));if(x&&CODE.test(x.g?.code)){g=x.g;S=x.S;t0=+x.t0||0}}catch{}
+const save=()=>put('needle-drop-3',g&&JSON.stringify({g,S,t0}));
 let me=get('needle-drop-id');
 if(!/^[a-z0-9]{10}$/.test(me||'')){me=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');put('needle-drop-id',me)}
 
@@ -332,7 +332,7 @@ async function check(){
 }
 function route(){
   const c=location.hash.slice(1).toUpperCase(),ok=CODE.test(c);
-  if(c=='CHECK')check();else if(g?.code&&(!ok||c==g.code)){if(S&&!valid(S))S=null;if(S?.phase=='check')t0=Date.now();enter(g.code,g.name)}else home('',ok?c:'');
+  if(c=='CHECK')check();else if(g?.code&&(!ok||c==g.code)){if(S&&!valid(S))S=null;enter(g.code,g.name)}else home('',ok?c:'');
 }
 addEventListener('hashchange',route);route();
 }
