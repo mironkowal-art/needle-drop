@@ -12,6 +12,6 @@ For personal use.
 
 ## How phones connect
 
-Players in the same game see each other through two free public message relays (EMQX and HiveMQ). Only the nickname, card count and used cards are sent, and nothing is stored on them. Anyone who knows or guesses a game code could see these, so use nicknames. `mqtt.min.js` is MQTT.js 5.10.1 (MIT licence).
+Players in the same game see each other through three free public message relays (EMQX, HiveMQ and shiftr.io). Only the nickname, card count and used cards are sent, and nothing is stored on them. Anyone who knows or guesses a game code could see these, so use nicknames. `mqtt.min.js` is MQTT.js 5.10.1 (MIT licence).
 
 `qrcode.js` is qrcode-generator 1.4.4 (MIT licence).

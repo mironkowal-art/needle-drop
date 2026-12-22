@@ -84,8 +84,9 @@ function deal(code){
 // ---- who is in the game ----
 // Phones find each other through free public message relays. Only the nickname,
 // card count and used cards are sent, nothing is stored there, and anyone who
-// knows the code could read it. Both relays are used in case one is down.
-const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+// knows the code could read it. All of them are used at once in case one is down.
+// The third is shiftr.io's open test server; its public login is the published one.
+const RELAYS=[['wss://broker.emqx.io:8084/mqtt'],['wss://broker.hivemq.com:8884/mqtt'],['wss://public.cloud.shiftr.io','public','public']];
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let me=get('needle-drop-id');
 if(!/^[a-z0-9]{10}$/.test(me||'')){me=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');put('needle-drop-id',me)}
@@ -97,7 +98,7 @@ function say(extra={}){if(!g||!room)return;
 function connect(){
   if(room==g.code)return; disconnect(); room=g.code; joined=Date.now(); echo=0; g.who??={};
   if(!window.mqtt)return;
-  links=RELAYS.map(u=>{const l=mqtt.connect(u,{clientId:'nd'+me+Math.random().toString(36).slice(2,8),reconnectPeriod:4000,connectTimeout:9000,keepalive:30});
+  links=RELAYS.map(([u,username,password])=>{const l=mqtt.connect(u,{...(username&&{username,password}),clientId:'nd'+me+Math.random().toString(36).slice(2,8),reconnectPeriod:4000,connectTimeout:9000,keepalive:30});
     l.on('connect',()=>l.subscribe(base()+'+',()=>say({hi:1})));l.on('error',()=>{});l.on('message',hear);return l});
 }
 function disconnect(){links.forEach(l=>l.end());links=[];room=''}
