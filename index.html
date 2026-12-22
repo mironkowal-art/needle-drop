@@ -63,9 +63,11 @@ header b{font-size:20px}
 .year p{margin:0}.year .pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}.year .pick button{padding:0;font-size:26px}
 .year input[type=number]{text-align:center;font-size:32px;appearance:textfield;-moz-appearance:textfield}.year input::-webkit-inner-spin-button{appearance:none;margin:0}
 .year input[type=range]{padding:0;border:0;height:44px;accent-color:var(--red);background:none}.year .err{color:var(--red);font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:480px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;text-align:center;font-weight:700;z-index:5}
 .count{font:800 44px/1 Figtree,system-ui,sans-serif;text-align:center;margin:6px 0;min-height:44px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.c{text-align:center}
 </style></head><body><main id="app" aria-live="polite"></main>
+<div id="toast" role="status" hidden>Cofnij jeszcze raz, żeby wyjść. Gra zostanie zapisana.</div>
 <script src="songs.js?v=7"></script>
 <script src="mqtt.min.js?v=7"></script>
 <script src="qrcode.js?v=7"></script>
@@ -277,11 +279,11 @@ function home(msg='',code=''){
     if(!CODE.test(c))return err('Kod to cztery litery. Ostatnia to A, B, C, D albo E.');enter(c,nm)};
   $('#make').onsubmit=e=>{e.preventDefault();const nm=named();if(nm){const slow=$('#pace').value=='slow';enter(Array.from({length:3},()=>LET[Math.random()*LET.length|0]).join('')+$('#mix').value,nm);begin(slow)}};
 }
-function enter(code,name){if(g?.code!=code)S=null;g={code,name};save();history.replaceState(null,'','#'+code);scrollTo(0,0);connect();awake();render()}
+function enter(code,name){if(g?.code!=code)S=null;g={code,name};save();setUrl('#'+code);scrollTo(0,0);connect();awake();render()}
 function begin(slow){S={v:1,slow:slow===true,by:me,r:0,order:[me],names:{[me]:g.name},lines:{[me]:[]},used:[],turn:me,phase:'pick',card:null,slot:null,res:null};save();say();render()}
 function leave(){
   if(S&&S.order.includes(me)&&S.order.length>1&&mine()){S.v++;S.by=me;drop(me);say()}
-  say({bye:1,s:null});g=S=null;save();history.replaceState(null,'',location.pathname+location.search);home();
+  say({bye:1,s:null});g=S=null;save();setUrl(location.pathname+location.search);home();
 }
 function render(top){
   if(!g)return;
@@ -353,6 +355,12 @@ async function check(){
     $('#st').textContent=`${i+1}/${list.length} checked, ${bad} to look at`;await new Promise(r=>setTimeout(r,130))}
   $('#st').textContent+=' (done)';
 }
+// The phone's Back button first shows a warning instead of leaving the game.
+// Browsers ignore history entries made without a tap, so the entry is added on one.
+const setUrl=u=>{try{history.replaceState(history.state,'',u)}catch{}};
+let guarded=history.state?.nd===1,toastT;
+document.addEventListener('click',()=>setTimeout(()=>{if(g&&!guarded)try{history.pushState({nd:1},'',location.href);guarded=true}catch{}}),true);
+addEventListener('popstate',()=>{guarded=history.state?.nd===1;if(!g||guarded)return;const t=$('#toast');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)});
 function route(){
   const c=location.hash.slice(1).toUpperCase(),ok=CODE.test(c);
   if(c=='CHECK')check();else if(g?.code&&(!ok||c==g.code)){if(S&&!valid(S))S=null;enter(g.code,g.name)}else home('',ok?c:'');
