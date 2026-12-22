@@ -1,4 +1,5 @@
-// One song per line: year | artist | title. The year is the original release.
+// One song per line: year | artist | title, plus | pl for Polish songs.
+// The year is the original release.
 // Add lines freely, then everyone reloads the page before the next game.
 const SONGS = `
 1960|Chubby Checker|The Twist
@@ -221,4 +222,95 @@ const SONGS = `
 2024|ROSÉ|APT.
 2025|Alex Warren|Ordinary
 2025|Lady Gaga|Abracadabra
-`.trim().split('\n').map(l => { const p = l.split('|'); return { y: +p[0], a: p[1], t: p[2] } });
+1966|Czerwone Gitary|Nie zadzieraj nosa|pl
+1967|Czesław Niemen|Dziwny jest ten świat|pl
+1968|Skaldowie|Wszystko mi mówi, że mnie ktoś pokochał|pl
+1969|Breakout|Gdybyś kochał, hej|pl
+1971|Marek Grechuta|Dni, których nie znamy|pl
+1973|Maryla Rodowicz|Małgośka|pl
+1974|Anna Jantar|Tyle słońca w całym mieście|pl
+1977|Maryla Rodowicz|Kolorowe jarmarki|pl
+1978|Maryla Rodowicz|Remedium|pl
+1980|Maanam|Boskie Buenos|pl
+1981|Perfect|Chcemy być sobą|pl
+1981|Perfect|Nie płacz Ewka|pl
+1981|Maanam|Cykady na Cykladach|pl
+1982|Perfect|Autobiografia|pl
+1982|Republika|Biała flaga|pl
+1982|Lombard|Przeżyj to sam|pl
+1982|Budka Suflera|Jolka, Jolka pamiętasz|pl
+1983|Lady Pank|Mniej niż zero|pl
+1983|Lady Pank|Kryzysowa narzeczona|pl
+1983|Lady Pank|Zamki na piasku|pl
+1983|Maanam|Kocham cię, kochanie moje|pl
+1983|Urszula|Dmuchawce, latawce, wiatr|pl
+1983|Bajm|Józek, nie daruję ci tej nocy|pl
+1983|Oddział Zamknięty|Obudź się|pl
+1984|Kombi|Słodkiego miłego życia|pl
+1984|Maryla Rodowicz|Niech żyje bal|pl
+1985|Dżem|Whisky|pl
+1987|Kult|Polska|pl
+1987|Sztywny Pal Azji|Wieża radości, wieża samotności|pl
+1988|Kult|Arahja|pl
+1988|Obywatel G.C.|Nie pytaj o Polskę|pl
+1989|Dżem|Wehikuł czasu|pl
+1989|De Mono|Kochać inaczej|pl
+1990|Bajm|Biała armia|pl
+1992|Wilki|Son of the Blue Sky|pl
+1992|T.Love|King|pl
+1993|Hey|Teksański|pl
+1993|Ira|Nadzieja|pl
+1993|Dżem|Sen o Victorii|pl
+1994|Edyta Górniak|To nie ja|pl
+1994|Varius Manx|Zanim zrozumiesz|pl
+1994|Edyta Bartosiewicz|Sen|pl
+1995|Edyta Górniak|Jestem kobietą|pl
+1996|Natalia Kukulska|Im więcej ciebie, tym mniej|pl
+1996|Anita Lipnicka|Wszystko się może zdarzyć|pl
+1996|Justyna Steczkowska|Dziewczyna szamana|pl
+1996|Big Cyc|Makumba|pl
+1996|O.N.A.|Kiedy powiem sobie dość|pl
+1996|Urszula|Konik na biegunach|pl
+1997|Budka Suflera|Takie tango|pl
+1997|T.Love|Chłopaki nie płaczą|pl
+1997|Elektryczne Gitary|Kiler|pl
+1997|Boys|Jesteś szalona|pl
+1998|Republika|Mamona|pl
+1999|Myslovitz|Długość dźwięku samotności|pl
+1999|Kayah|Śpij kochanie, śpij|pl
+1999|Kayah|Prawy do lewego|pl
+1999|Ich Troje|A wszystko to... (bo ciebie kocham)|pl
+2000|Golec uOrkiestra|Ściernisco|pl
+2000|Brathanki|Czerwone korale|pl
+2002|Wilki|Baśka|pl
+2003|Sistars|Sutra|pl
+2004|Sidney Polak|Otwieram wino|pl
+2004|Virgin|Dżaga|pl
+2004|Krzysztof Krawczyk|Trudno tak (razem być nam ze sobą)|pl
+2006|Kasia Cerekwicka|Na kolana|pl
+2007|Feel|A gdy jest już ciemno|pl
+2007|Feel|Jak anioła głos|pl
+2009|Ewa Farna|Cicho|pl
+2010|Star Guard Muffin|Dancehall Queen|pl
+2011|Zakopower|Boso|pl
+2011|Sylwia Grzeszczak|Sen o przyszłości|pl
+2011|Sylwia Grzeszczak|Małe rzeczy|pl
+2011|Enej|Radio Hello|pl
+2012|Enej|Skrzydlate ręce|pl
+2012|Weekend|Ona tańczy dla mnie|pl
+2012|LemON|Napraw|pl
+2013|Margaret|Thank You Very Much|pl
+2013|Dawid Podsiadło|Trójkąty i kwadraty|pl
+2013|Donatan|My Słowianie|pl
+2014|Akcent|Przez twe oczy zielone|pl
+2015|Taco Hemingway|Następna stacja|pl
+2017|Sławomir|Miłość w Zakopanem|pl
+2018|Dawid Podsiadło|Małomiasteczkowy|pl
+2019|Mata|Patointeligencja|pl
+2019|Viki Gabor|Superhero|pl
+2020|sanah|Szampan|pl
+2020|sanah|Melodia|pl
+2020|Mata|Schodki|pl
+2021|sanah|ale jazz!|pl
+2022|Blanka|Solo|pl
+`.trim().split('\n').map(l => { const p = l.split('|'); return { y: +p[0], a: p[1], t: p[2], pl: p[3] == 'pl' } });

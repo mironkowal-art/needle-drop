@@ -1,17 +1,17 @@
 # Needle Drop
 
-A music timeline party game played with an ordinary deck of 52 cards.
+A music timeline party game in Polish, for up to 12 phones. An ordinary deck of cards is optional.
 
-Everyone opens the page and enters the same game code. Draw a card, tap it on your phone, hear a song, and place it in your timeline by release year. First to 10 cards wins.
+Players take turns: pick a card, hear a song, and place it in your timeline by release year. Before the year is shown, the others have 20 seconds to point out a mistake and a better spot. If the placement was wrong, the fastest correct answer takes the card. First to 10 cards wins.
 
-- **Songs:** edit `songs.js`, one per line as `year | artist | title`. Keep at least 52 songs in each mix.
-- **Song check:** open the page with `#check` at the end of the address to list songs without a matching clip.
+- **Songs:** edit `songs.js`, one per line as `year | artist | title`, with `| pl` at the end for Polish songs. When you change it, raise the `?v=` numbers and `BUILD` in `index.html`.
+- **Song check:** open the page with `#check` (or `?pl#check` for Polish songs only) to list songs without a matching clip.
 - **Sound:** short previews come live from Deezer, with Apple's iTunes search as a backup. No music is stored here.
-
-For personal use.
 
 ## How phones connect
 
-Players in the same game see each other through three free public message relays (EMQX, HiveMQ and shiftr.io). Only the nickname, card count and used cards are sent, and nothing is stored on them. Anyone who knows or guesses a game code could see these, so use nicknames. `mqtt.min.js` is MQTT.js 5.10.1 (MIT licence).
+Phones share one game through three free public message relays (EMQX, HiveMQ and shiftr.io). Nicknames, cards and moves are sent, and nothing is stored on them. Anyone who knows or guesses a game code could see or join the game, so use nicknames. Each phone times its own reaction, so connection delays do not decide who was first.
 
-`qrcode.js` is qrcode-generator 1.4.4 (MIT licence).
+`mqtt.min.js` is MQTT.js 5.10.1 and `qrcode.js` is qrcode-generator 1.4.4 (both MIT licence).
+
+For personal use.
