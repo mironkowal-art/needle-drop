@@ -9,3 +9,9 @@ Everyone opens the page and enters the same game code. Draw a card, tap it on yo
 - **Sound:** short previews come live from Deezer, with Apple's iTunes search as a backup. No music is stored here.
 
 For personal use.
+
+## How phones connect
+
+Players in the same game see each other through two free public message relays (EMQX and HiveMQ). Only the nickname, card count and used cards are sent, and nothing is stored on them. Anyone who knows or guesses a game code could see these, so use nicknames. `mqtt.min.js` is MQTT.js 5.10.1 (MIT licence).
+
+`qrcode.js` is qrcode-generator 1.4.4 (MIT licence).
